@@ -14,11 +14,13 @@ In one terminal, start the PHP API from the repository root with `php -d extensi
 2. Run `npm ci` and `npm run build`. Copy the contents of `dist/`, including the hidden `.htaccess` files, to the MN Store domain's web root. The server must execute PHP and allow Apache rewrite rules. The upload directory must be writable by PHP.
 3. Copy `api/config.example.php` to `api/config.php` on the server. Fill in the database credentials, master admin email and a long random setup key. For password resets, set the HTTPS site URL and a working sender on the same domain. Keep the config out of Git and preserve it and the uploads directory on redeploys.
 4. Open `/admin/login?setup=1` on the deployed domain. Enter the configured admin email, setup key and a new password. Clear the key after setup, then sign in at `/admin/login` to initialize the shared store.
-5. In Admin → Settings, enter the store's contact information. Create the real catalogue in Admin → Products. The repository starts with a category structure and no products or customer records. Review the editable policies for your operations before opening the store.
+5. In Admin → Settings, enter the store's contact information. A newly initialized store includes 30 sample products. In Admin → Products, review pack sizes and replace sample prices and stock with your own before taking orders. Review the editable policies for your operations before opening the store.
 
 To enable Google sign-in, set `VITE_GOOGLE_CLIENT_ID` in the frontend build and the same client ID in the server's `google_client_id` setting. Register the deployed origin with Google before testing sign-in.
 
 ## Catalogue and ordering
+
+For an already initialized store, use Admin → Products → Import CSV and select [the starter catalog](catalog/mn-store-starter-products.csv) if you want to add the sample listings. The CSV omits product IDs so it creates new listings. Import it once to avoid duplicates.
 
 Use **Pack Size** in Product attributes, such as `500 g`, `1 kg`, or `6 pieces`. Enter stock as the number of sellable packs, with each size as its own SKU. For loose produce use **Unbranded** or the grower's name in the brand field.
 
