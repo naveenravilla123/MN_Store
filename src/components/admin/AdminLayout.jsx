@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate, Link, Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, Outlet, Link, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FolderTree,
@@ -116,7 +116,6 @@ export default function AdminLayout() {
     adminSessionError,
   } = useAdmin();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const navigate = useNavigate();
 
   const confirmUnsavedNavigation = (event) => {
     if (!sharedStoreDirty) return;
@@ -130,13 +129,14 @@ export default function AdminLayout() {
     }
   };
 
-  useEffect(() => {
-    if (!isAdmin) {
-      navigate('/admin/login', { replace: true, state: { email: currentUser || '' } });
-    }
-  }, [isAdmin, currentUser, navigate]);
-
-  if (!isAdmin) return <Navigate to="/admin/login" replace />;
+  if (!isAdmin) {
+    if (!currentUser) return <Navigate to="/admin/login" replace />;
+    return (
+      <p role="status" className="mx-auto max-w-8xl px-4 py-10 text-sm text-slate-600">
+        {sharedStoreError || 'Checking your admin session…'}
+      </p>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-8xl px-4 py-6" onClickCapture={confirmUnsavedNavigation}>

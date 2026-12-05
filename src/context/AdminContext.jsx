@@ -726,8 +726,8 @@ export function AdminProvider({ children }) {
         // The authenticated snapshot is the same authoritative catalogue used by
         // the storefront. Mark it ready so restored sessions do not spin forever.
         setStorefrontReady(true);
-        setStorefrontDataAvailable(Boolean(data));
-        setStorefrontError(data ? '' : 'Storefront data is not initialized yet. Please try again later.');
+        setStorefrontDataAvailable(true);
+        setStorefrontError('');
       } catch (error) {
         if (!active) return;
         if (error.status === 401 && active) {
