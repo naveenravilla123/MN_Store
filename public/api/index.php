@@ -58,12 +58,17 @@ if (in_array($method, ['POST', 'PUT', 'DELETE'], true)) {
 }
 
 try {
+    $driver = strtolower(trim((string) ($config['db_driver'] ?? 'mysql')));
+    if (!in_array($driver, ['mysql', 'pgsql'], true)) {
+        throw new RuntimeException('The configured database driver must be mysql or pgsql.');
+    }
+    $port = filter_var($config['db_port'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+    $port = $port ?: ($driver === 'pgsql' ? 5432 : 3306);
+    $dsn = $driver === 'pgsql'
+        ? sprintf('pgsql:host=%s;port=%d;dbname=%s', $config['db_host'] ?? '', $port, $config['db_name'] ?? '')
+        : sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $config['db_host'] ?? '', $port, $config['db_name'] ?? '');
     $pdo = new PDO(
-        sprintf(
-            'mysql:host=%s;dbname=%s;charset=utf8mb4',
-            $config['db_host'] ?? '',
-            $config['db_name'] ?? ''
-        ),
+        $dsn,
         $config['db_user'] ?? '',
         $config['db_password'] ?? '',
         [
@@ -72,9 +77,9 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false,
         ]
     );
-    // Keep SQL literals and bound string parameters on one collation even when
-    // the Hostinger database and existing tables use different defaults.
-    $pdo->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
+    if ($driver === 'mysql') {
+        $pdo->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
+    }
     ensureSchema($pdo);
 
     switch ($action) {
@@ -246,7 +251,7 @@ try {
             if ($types === []) respond(200, ['marked' => 0]);
 
             $typePlaceholders = implode(', ', array_fill(0, count($types), '?'));
-            $sql = 'INSERT IGNORE INTO admin_notification_reads (notification_id, admin_email, read_at)
+            $sql = (isPostgres($pdo) ? 'INSERT INTO' : 'INSERT IGNORE INTO') . ' admin_notification_reads (notification_id, admin_email, read_at)
                     SELECT n.id, ?, CURRENT_TIMESTAMP FROM admin_notifications n
                     WHERE n.recipient_email IS NULL AND n.type IN (' . $typePlaceholders . ')';
             $parameters = [normalizeEmail($_SESSION['admin_email']), ...$types];
@@ -255,6 +260,7 @@ try {
                 $sql .= ' AND n.id IN (' . $idPlaceholders . ')';
                 $parameters = array_merge($parameters, array_map('intval', $ids));
             }
+            if (isPostgres($pdo)) $sql .= ' ON CONFLICT DO NOTHING';
             $statement = $pdo->prepare($sql);
             $statement->execute($parameters);
             respond(200, ['marked' => $statement->rowCount()]);
@@ -354,7 +360,7 @@ try {
                 }
             }
             $ids = array_values(array_unique(array_map('intval', $ids)));
-            $sql = 'INSERT IGNORE INTO customer_notification_reads (notification_id, customer_email, read_at)
+            $sql = (isPostgres($pdo) ? 'INSERT INTO' : 'INSERT IGNORE INTO') . ' customer_notification_reads (notification_id, customer_email, read_at)
                     SELECT n.id, ?, CURRENT_TIMESTAMP FROM admin_notifications n
                     WHERE n.recipient_email = ?';
             $parameters = [$customerEmail, $customerEmail];
@@ -363,6 +369,7 @@ try {
                 $sql .= ' AND n.id IN (' . $idPlaceholders . ')';
                 $parameters = array_merge($parameters, $ids);
             }
+            if (isPostgres($pdo)) $sql .= ' ON CONFLICT DO NOTHING';
             $statement = $pdo->prepare($sql);
             $statement->execute($parameters);
             respond(200, ['marked' => $statement->rowCount()]);
@@ -411,7 +418,7 @@ try {
             requireMethod('GET');
             requireMasterAdmin();
             $statement = $pdo->query(
-                'SELECT email, name, role, permissions, status, DATE_FORMAT(created_at, \'%Y-%m-%d\') AS addedAt
+                'SELECT email, name, role, permissions, status, CAST(created_at AS DATE) AS addedAt
                  FROM admin_profiles ORDER BY created_at ASC'
             );
             $admins = array_map('normalizeAdminProfile', $statement->fetchAll());
@@ -713,7 +720,10 @@ try {
             $statement = $pdo->prepare('SELECT email FROM customers WHERE email = ? LIMIT 1');
             $statement->execute([$email]);
             if ($statement->fetchColumn()) {
-                $recent = $pdo->prepare('SELECT 1 FROM customer_password_recovery_tokens WHERE email = ? AND created_at > DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 MINUTE) LIMIT 1');
+                $recentCutoff = isPostgres($pdo)
+                    ? "CURRENT_TIMESTAMP - INTERVAL '1 minute'"
+                    : 'DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 MINUTE)';
+                $recent = $pdo->prepare('SELECT 1 FROM customer_password_recovery_tokens WHERE email = ? AND created_at > ' . $recentCutoff . ' LIMIT 1');
                 $recent->execute([$email]);
                 if (!$recent->fetchColumn()) {
                     $siteUrl = rtrim(trim((string) ($config['site_url'] ?? '')), '/');
@@ -772,7 +782,7 @@ try {
             if ($productId === '') respond(422, ['error' => 'Product ID is required.']);
             $shared = getSharedStore($pdo);
             $statement = $pdo->prepare(
-                'SELECT customer_email, customer_name AS name, rating, comment, DATE_FORMAT(created_at, \'%Y-%m-%d\') AS date
+                'SELECT customer_email, customer_name AS name, rating, comment, CAST(created_at AS DATE) AS date
                  FROM product_reviews WHERE product_id = ? ORDER BY created_at DESC, id DESC'
             );
             $statement->execute([$productId]);
@@ -792,7 +802,7 @@ try {
                 $email = normalizeEmail($_SESSION['customer_email']);
                 $eligiblePurchase = hasDeliveredProductOrder($pdo, $email, $productId, $shared);
                 $statement = $pdo->prepare(
-                    'SELECT customer_name AS name, rating, comment, DATE_FORMAT(created_at, \'%Y-%m-%d\') AS date
+                    'SELECT customer_name AS name, rating, comment, CAST(created_at AS DATE) AS date
                      FROM product_reviews WHERE product_id = ? AND customer_email = ?'
                 );
                 $statement->execute([$productId, $email]);
@@ -811,7 +821,7 @@ try {
             $shared = getSharedStore($pdo);
             $statement = $pdo->query(
                 'SELECT product_id AS productId, customer_email, customer_name AS name, rating, comment,
-                        DATE_FORMAT(created_at, \'%Y-%m-%d\') AS date
+                        CAST(created_at AS DATE) AS date
                  FROM product_reviews ORDER BY product_id ASC, created_at DESC, id DESC'
             );
             $eligibleReviews = array_filter(
@@ -846,11 +856,14 @@ try {
             $nameParts = preg_split('/\s+/', $customerName) ?: [];
             $displayName = $nameParts[0] ?? 'Verified Customer';
             if (count($nameParts) > 1) $displayName .= ' ' . strtoupper(substr($nameParts[count($nameParts) - 1], 0, 1)) . '.';
-            $statement = $pdo->prepare(
-                'INSERT INTO product_reviews (product_id, customer_email, customer_name, rating, comment)
-                 VALUES (?, ?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE customer_name = VALUES(customer_name), rating = VALUES(rating), comment = VALUES(comment), created_at = CURRENT_TIMESTAMP'
-            );
+            $reviewUpsert = isPostgres($pdo)
+                ? 'INSERT INTO product_reviews (product_id, customer_email, customer_name, rating, comment)
+                   VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT (customer_email, product_id) DO UPDATE SET customer_name = EXCLUDED.customer_name, rating = EXCLUDED.rating, comment = EXCLUDED.comment, created_at = CURRENT_TIMESTAMP'
+                : 'INSERT INTO product_reviews (product_id, customer_email, customer_name, rating, comment)
+                   VALUES (?, ?, ?, ?, ?)
+                   ON DUPLICATE KEY UPDATE customer_name = VALUES(customer_name), rating = VALUES(rating), comment = VALUES(comment), created_at = CURRENT_TIMESTAMP';
+            $statement = $pdo->prepare($reviewUpsert);
             $statement->execute([$productId, $email, $displayName, $rating, $comment]);
             respond(200, ['ok' => true]);
 
@@ -1454,7 +1467,7 @@ try {
 } catch (Throwable $error) {
     $safeAction = preg_replace('/[^a-z0-9_-]/i', '', (string) $action);
     error_log('MN Store API error [action=' . $safeAction . ']: ' . $error->getMessage());
-    respond(500, ['error' => 'The server could not complete this request. Check the Hostinger PHP error log.']);
+    respond(500, ['error' => 'The server could not complete this request. Check the PHP server error log.']);
 }
 
 function respond(int $status, array $data)
@@ -1469,6 +1482,11 @@ function respond(int $status, array $data)
 
 function ensureSchema(PDO $pdo): void
 {
+    if (isPostgres($pdo)) {
+        ensurePostgresSchema($pdo);
+        return;
+    }
+
     $pdo->exec(
         "CREATE TABLE IF NOT EXISTS admin_accounts (
             email VARCHAR(254) PRIMARY KEY,
@@ -1603,6 +1621,122 @@ function ensureSchema(PDO $pdo): void
             INDEX customer_password_recovery_email_expiry (email, expires_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+}
+
+function isPostgres(PDO $pdo): bool
+{
+    return $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+}
+
+function ensurePostgresSchema(PDO $pdo): void
+{
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS admin_accounts (
+            email VARCHAR(254) PRIMARY KEY,
+            password_hash VARCHAR(255) NOT NULL,
+            session_version BIGINT NOT NULL DEFAULT 1,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"
+    );
+    $pdo->exec('ALTER TABLE admin_accounts ADD COLUMN IF NOT EXISTS session_version BIGINT NOT NULL DEFAULT 1');
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS admin_profiles (
+            email VARCHAR(254) PRIMARY KEY,
+            name VARCHAR(160) NOT NULL,
+            role VARCHAR(40) NOT NULL,
+            permissions JSON NOT NULL,
+            invite_hash CHAR(64) NULL,
+            status VARCHAR(20) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"
+    );
+    $pdo->exec(
+        "INSERT INTO admin_profiles (email, name, role, permissions, status)
+         SELECT email, split_part(email, '@', 1), 'Editor', json_build_array('products', 'offers'), 'Active'
+         FROM admin_accounts ON CONFLICT (email) DO NOTHING"
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS customers (
+            id BIGSERIAL PRIMARY KEY,
+            email VARCHAR(254) NOT NULL UNIQUE,
+            name VARCHAR(160) NOT NULL,
+            phone VARCHAR(40) NOT NULL DEFAULT '',
+            phone_digits VARCHAR(20) NOT NULL DEFAULT '',
+            password_hash VARCHAR(255) NULL,
+            provider VARCHAR(20) NOT NULL DEFAULT 'email',
+            providers JSON NOT NULL,
+            address VARCHAR(500) NOT NULL DEFAULT '',
+            city VARCHAR(120) NOT NULL DEFAULT '',
+            pin VARCHAR(20) NOT NULL DEFAULT '',
+            addresses JSON NOT NULL,
+            joined_at DATE NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"
+    );
+    $pdo->exec('CREATE INDEX IF NOT EXISTS customers_phone_digits ON customers (phone_digits)');
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS shared_store (
+            store_key VARCHAR(32) PRIMARY KEY,
+            store_data TEXT NOT NULL,
+            revision BIGINT NOT NULL DEFAULT 1,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"
+    );
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS product_reviews (
+            id BIGSERIAL PRIMARY KEY,
+            product_id VARCHAR(80) NOT NULL,
+            customer_email VARCHAR(254) NOT NULL,
+            customer_name VARCHAR(80) NOT NULL,
+            rating SMALLINT NOT NULL,
+            comment VARCHAR(1000) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT product_reviews_customer_product UNIQUE (customer_email, product_id)
+        )"
+    );
+    $pdo->exec('CREATE INDEX IF NOT EXISTS product_reviews_product_created ON product_reviews (product_id, created_at)');
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS admin_notifications (
+            id BIGSERIAL PRIMARY KEY,
+            type VARCHAR(20) NOT NULL,
+            title VARCHAR(120) NOT NULL,
+            summary VARCHAR(255) NOT NULL,
+            href VARCHAR(255) NOT NULL,
+            recipient_email VARCHAR(254) NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"
+    );
+    $pdo->exec('ALTER TABLE admin_notifications ADD COLUMN IF NOT EXISTS recipient_email VARCHAR(254) NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS admin_notifications_type_id ON admin_notifications (type, id)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS admin_notifications_recipient_id ON admin_notifications (recipient_email, id)');
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS admin_notification_reads (
+            notification_id BIGINT NOT NULL,
+            admin_email VARCHAR(254) NOT NULL,
+            read_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (notification_id, admin_email)
+        )"
+    );
+    $pdo->exec('CREATE INDEX IF NOT EXISTS admin_notification_reads_admin ON admin_notification_reads (admin_email)');
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS customer_notification_reads (
+            notification_id BIGINT NOT NULL,
+            customer_email VARCHAR(254) NOT NULL,
+            read_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (notification_id, customer_email)
+        )"
+    );
+    $pdo->exec('CREATE INDEX IF NOT EXISTS customer_notification_reads_customer ON customer_notification_reads (customer_email)');
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS customer_password_recovery_tokens (
+            token_hash CHAR(64) PRIMARY KEY,
+            email VARCHAR(254) NOT NULL,
+            expires_at TIMESTAMP NOT NULL,
+            consumed_at TIMESTAMP NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"
+    );
+    $pdo->exec('CREATE INDEX IF NOT EXISTS customer_password_recovery_email_expiry ON customer_password_recovery_tokens (email, expires_at)');
 }
 
 function requireMethod(string $expected): void
@@ -1812,7 +1946,7 @@ function normalizeAdminProfile(array $profile): array
 function getAdminProfile(PDO $pdo, string $email): array|null
 {
     $statement = $pdo->prepare(
-        'SELECT email, name, role, permissions, status, DATE_FORMAT(created_at, \'%Y-%m-%d\') AS addedAt
+        'SELECT email, name, role, permissions, status, CAST(created_at AS DATE) AS addedAt
          FROM admin_profiles WHERE email = ?'
     );
     $statement->execute([normalizeEmail($email)]);
@@ -1864,7 +1998,8 @@ function mintCustomerPasswordRecoveryToken(PDO $pdo, string $email): string
     try {
         $pdo->prepare('DELETE FROM customer_password_recovery_tokens WHERE expires_at <= CURRENT_TIMESTAMP')->execute();
         $statement = $pdo->prepare(
-            'INSERT INTO customer_password_recovery_tokens (token_hash, email, expires_at) VALUES (?, ?, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 10 MINUTE))'
+            'INSERT INTO customer_password_recovery_tokens (token_hash, email, expires_at) VALUES (?, ?, ' .
+            (isPostgres($pdo) ? "CURRENT_TIMESTAMP + INTERVAL '10 minutes')" : 'DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 10 MINUTE))')
         );
         $statement->execute([hash('sha256', $token), $email]);
         $pdo->commit();
@@ -1893,7 +2028,7 @@ function consumeCustomerPasswordRecoveryToken(PDO $pdo, string $token, string $p
     $pdo->beginTransaction();
     try {
         $statement = $pdo->prepare(
-            'SELECT email, consumed_at, (expires_at > CURRENT_TIMESTAMP) AS is_valid
+            'SELECT email, consumed_at, CASE WHEN expires_at > CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS is_valid
              FROM customer_password_recovery_tokens WHERE token_hash = ? FOR UPDATE'
         );
         $statement->execute([hash('sha256', $token)]);

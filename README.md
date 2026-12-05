@@ -4,7 +4,9 @@ MN Store is a supermarket storefront and management portal adapted from the Suva
 
 ## Run locally
 
-Use Node.js 20 or newer. Run `npm ci` and `npm run dev` to preview the storefront. Accounts, admin changes, enquiries and checkout require the same-origin PHP/MySQL API. Build with `npm run build`.
+Use Node.js 20 or newer, PHP 8.2 or newer with PDO_PGSQL, and PostgreSQL. Create a local PostgreSQL database and user, then copy `public/api/config.example.php` to `public/api/config.php`. Set `db_driver` to `pgsql`, configure the database host, port, name, user and password, and set `master_admin_email` plus a long random `admin_setup_key`.
+
+In one terminal, start the PHP API from the repository root with `php -d extension=pdo_pgsql -S 127.0.0.1:8000 -t public`. In another terminal, run `npm ci` and `npm run dev`; the Vite development server proxies `/api` requests to PHP. Open `/admin/login?setup=1` to create the configured master admin, then sign in at `/admin/login`. Build the frontend with `npm run build`.
 
 ## Deploy to Hostinger or Apache
 
