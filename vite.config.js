@@ -22,6 +22,7 @@ export default defineConfig({
     open: false,
     proxy: {
       '/api': 'http://127.0.0.1:8000',
+      '/uploads/media': 'http://127.0.0.1:8000',
     },
   },
 });

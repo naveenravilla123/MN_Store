@@ -18,6 +18,21 @@ Set the same `EXPO_PUBLIC_STORE_URL` in the selected EAS build environment, and
 initialize EAS for your Expo account before starting your first build. The Android
 package ID is `com.mnstore.shopping`. Confirm ownership before publishing.
 
+## Test against your local website
+
+Keep the PHP API and Vite running on your computer. If Vite is serving your website
+at `http://127.0.0.1:5174/`, put this in `mobile/.env` for the standard Android emulator:
+
+```dotenv
+EXPO_PUBLIC_STORE_URL=http://10.0.2.2:5174
+```
+
+For a physical Android phone, run Vite with `npm run dev -- --host 0.0.0.0 --port 5174`
+and use `http://<your-computer-LAN-IP>:5174` in `mobile/.env`. Open the same URL
+in the phone’s browser first to confirm it can reach your computer from the same Wi-Fi.
+Restart Expo after changing the address. Local HTTP is available in development
+only. Preview and production release builds require HTTPS.
+
 ## Acceptance checks on the deployed store
 
 - Change a test product's price, stock or image in Admin and refresh both storefronts.

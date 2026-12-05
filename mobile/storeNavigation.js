@@ -7,10 +7,22 @@ export const tabs = [
   { label: 'Account', path: '/account' },
 ];
 
-export function getStoreOrigin(value) {
+function isLocalAndroidHost(hostname) {
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return true;
+  // URL normalizes IPv4 literals before this check.
+  const octets = hostname.split('.');
+  if (octets.length !== 4 || octets.some((octet) => !/^\d+$/.test(octet))) return false;
+  const [first, second] = octets.map(Number);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168);
+}
+
+export function getStoreOrigin(value, { allowLocalHttp = false } = {}) {
   try {
     const url = new URL(value?.trim());
-    if (url.protocol === 'https:' && !url.username && !url.password &&
+    const allowedProtocol = url.protocol === 'https:' ||
+      (allowLocalHttp && url.protocol === 'http:' && isLocalAndroidHost(url.hostname));
+    if (allowedProtocol && !url.username && !url.password &&
         url.pathname === '/' && !url.search && !url.hash) {
       return url.origin;
     }

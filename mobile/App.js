@@ -4,7 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { activeTab, APP_USER_AGENT, destinationFor, getStoreOrigin, tabs } from './storeNavigation';
 
-const origin = getStoreOrigin(process.env.EXPO_PUBLIC_STORE_URL);
+const origin = getStoreOrigin(process.env.EXPO_PUBLIC_STORE_URL, { allowLocalHttp: __DEV__ });
 
 function StoreApp() {
   const webview = useRef(null);
@@ -36,7 +36,9 @@ function StoreApp() {
     return (
       <View style={styles.message}>
         <Text style={styles.title}>MN Store setup</Text>
-        <Text style={styles.body}>Set EXPO_PUBLIC_STORE_URL to your MN Store HTTPS address, then restart the app.</Text>
+        <Text style={styles.body}>{__DEV__
+          ? 'Set EXPO_PUBLIC_STORE_URL to your store address, such as http://10.0.2.2:5174 for the Android emulator.'
+          : 'Set EXPO_PUBLIC_STORE_URL to your MN Store HTTPS address, then rebuild the app.'}</Text>
       </View>
     );
   }
