@@ -16,7 +16,7 @@ In one terminal, start the PHP API from the repository root with `php -d extensi
 4. Open `/admin/login?setup=1` on the deployed domain. Enter the configured admin email, setup key and a new password. Clear the key after setup, then sign in at `/admin/login` to initialize the shared store.
 5. In Admin → Settings, enter the store's contact information. A newly initialized store includes 30 sample products. In Admin → Products, review pack sizes and replace sample prices and stock with your own before taking orders. Review the editable policies for your operations before opening the store.
 
-To enable Google sign-in, set `VITE_GOOGLE_CLIENT_ID` in the frontend build and the same client ID in the server's `google_client_id` setting. Register the deployed origin with Google before testing sign-in.
+To enable Google sign-in, set `google_client_id` in the server’s `api/config.php` and register the deployed origin with Google. The storefront reads the public client ID from the API at runtime.
 
 ## Catalogue and ordering
 

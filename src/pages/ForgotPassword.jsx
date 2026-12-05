@@ -1,4 +1,3 @@
-import { GOOGLE_CLIENT_ID } from '../config/googleAuth';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Chrome, KeyRound, Mail } from 'lucide-react';
@@ -13,7 +12,7 @@ const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 export default function ForgotPassword() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { loginWithGoogle, validatePasswordRecovery, setPasswordForRecovery, requestPasswordRecovery, googleReady, googleLoadError } = useAuth();
+  const { loginWithGoogle, validatePasswordRecovery, setPasswordForRecovery, requestPasswordRecovery, googleEnabled, googleReady, googleLoadError } = useAuth();
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [verifiedEmail, setVerifiedEmail] = useState('');
   const [recoveryToken, setRecoveryToken] = useState('');
@@ -149,7 +148,7 @@ export default function ForgotPassword() {
 
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">{error}</p>}
 
-            {GOOGLE_CLIENT_ID && <>
+            {googleEnabled && <>
             <Button
               type="button"
               variant="primary"

@@ -18,8 +18,8 @@ export default function Home() {
           <PromoCards />
         </div>
       </section>
-      <CategoryGrid />
       <FeaturedProducts />
+      <CategoryGrid />
       <ServiceFeatures />
       <ActiveOffers />
       <ProductVideos />

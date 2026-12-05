@@ -629,6 +629,10 @@ try {
             setCustomerSession($customer);
             respond(200, ['user' => publicCustomer($customer)]);
 
+        case 'customer-auth-config':
+            requireMethod('GET');
+            respond(200, ['googleClientId' => trim((string) ($config['google_client_id'] ?? ''))]);
+
         case 'customer-google':
             requireMethod('POST');
             $input = readJson();
@@ -640,7 +644,7 @@ try {
             if (
                 !$profile ||
                 !filter_var($profile['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN) ||
-                ($profile['aud'] ?? '') !== $config['google_client_id']
+                ($profile['aud'] ?? '') !== trim((string) $config['google_client_id'])
             ) {
                 respond(401, ['error' => 'Google could not verify this account. Please try again.']);
             }

@@ -1,4 +1,3 @@
-import { GOOGLE_CLIENT_ID } from '../config/googleAuth';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Cpu, User, Mail, Phone, Lock, Eye, EyeOff, Chrome } from 'lucide-react';
@@ -11,7 +10,7 @@ const inputCls = 'w-full bg-transparent py-2.5 text-sm text-slate-700 outline-no
 
 export default function Register() {
   const navigate = useNavigate();
-  const { register, loginWithGoogle, googleReady, googleLoadError } = useAuth();
+  const { register, loginWithGoogle, googleEnabled, googleReady, googleLoadError } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -161,7 +160,7 @@ export default function Register() {
           </Button>
         </form>
 
-        {GOOGLE_CLIENT_ID && <>
+        {googleEnabled && <>
         <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
           OR

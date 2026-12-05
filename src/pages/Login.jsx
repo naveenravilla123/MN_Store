@@ -1,4 +1,3 @@
-import { GOOGLE_CLIENT_ID } from '../config/googleAuth';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Cpu, Mail, Lock, Eye, EyeOff, Chrome } from 'lucide-react';
@@ -11,7 +10,7 @@ const inputCls = 'w-full bg-transparent py-2.5 text-sm text-slate-700 outline-no
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login, loginWithGoogle, googleReady, googleLoadError } = useAuth();
+  const { login, loginWithGoogle, googleEnabled, googleConfigPending, googleReady, googleLoadError } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -114,7 +113,6 @@ export default function Login() {
           </Button>
         </form>
 
-        {GOOGLE_CLIENT_ID && <>
         <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
           OR
@@ -127,15 +125,17 @@ export default function Login() {
           size="lg"
           className="w-full"
           onClick={handleGoogle}
-          disabled={googleLoading || (!googleReady && !googleLoadError)}
+          disabled={!googleEnabled || googleLoading || (!googleReady && !googleLoadError)}
         >
           <Chrome size={18} />
-          {googleLoading ? 'Connecting to Google...' : googleReady ? 'Continue with Google' : googleLoadError ? 'Retry Google sign-in' : 'Loading Google sign-in...'}
+          {googleLoading ? 'Connecting to Google…' : 'Continue with Google'}
         </Button>
+        {!googleConfigPending && !googleEnabled && (
+          <p role="status" className="mt-2 text-xs text-slate-500">Google sign-in is currently unavailable. You can sign in with your email and password.</p>
+        )}
         {googleLoadError && (
           <p role="alert" className="mt-2 text-xs font-medium text-red-600">{googleLoadError}</p>
         )}
-        </>}
 
         <p className="mt-6 text-center text-sm text-slate-500">
           New to MN Store?{' '}

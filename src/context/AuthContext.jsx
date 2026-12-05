@@ -57,6 +57,7 @@ const saveSessionUser = (user) => {
 };
 
 export function AuthProvider({ children }) {
+  const [googleClientId, setGoogleClientId] = useState(null);
   const [googleReady, setGoogleReady] = useState(false);
   const [googleLoadError, setGoogleLoadError] = useState('');
   const [user, setUser] = useState(() => {
@@ -64,7 +65,19 @@ export function AuthProvider({ children }) {
   });
 
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID) return;
+    let active = true;
+    apiRequest('customer-auth-config')
+      .then(({ googleClientId }) => {
+        if (active) setGoogleClientId(typeof googleClientId === 'string' ? googleClientId.trim() : GOOGLE_CLIENT_ID);
+      })
+      .catch((error) => {
+        if (active) setGoogleClientId(error.status === 404 ? GOOGLE_CLIENT_ID : '');
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!googleClientId) return;
     let active = true;
     loadGoogleIdentity()
       .then(() => {
@@ -82,7 +95,7 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [googleClientId]);
 
   useEffect(() => {
     saveSessionUser(user);
@@ -126,6 +139,8 @@ export function AuthProvider({ children }) {
     return {
       user,
       isLoggedIn: !!user,
+      googleEnabled: Boolean(googleClientId),
+      googleConfigPending: googleClientId === null,
       googleReady,
       googleLoadError,
       refreshSession,
@@ -227,6 +242,10 @@ export function AuthProvider({ children }) {
       },
 
       loginWithGoogle: (options = {}) => new Promise((resolve) => {
+        if (!googleClientId) {
+          resolve({ ok: false, error: 'Google sign-in is unavailable.' });
+          return;
+        }
         let settled = false;
         const finish = (result) => {
           if (settled) return;
@@ -243,7 +262,7 @@ export function AuthProvider({ children }) {
         loadGoogleIdentity()
           .then((google) => {
             const tokenClient = google.accounts.oauth2.initTokenClient({
-              client_id: GOOGLE_CLIENT_ID,
+              client_id: googleClientId,
               scope: 'openid email profile',
               callback: async (tokenResponse) => {
                 if (tokenResponse.error || !tokenResponse.access_token) {
@@ -375,7 +394,7 @@ export function AuthProvider({ children }) {
         }
       },
     };
-  }, [user, googleReady, googleLoadError, refreshSession]);
+  }, [user, googleClientId, googleReady, googleLoadError, refreshSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
