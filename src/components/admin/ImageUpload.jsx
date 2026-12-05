@@ -21,6 +21,8 @@ export default function ImageUpload({
   compact = false,
   onUploadingChange,
   scopeKey,
+  uploadPurpose,
+  allowUrl = true,
 }) {
   const fileRef = useRef(null);
   const [error, setError] = useState('');
@@ -99,7 +101,7 @@ export default function ImageUpload({
         const existing = Array.isArray(value) ? value : value ? [value] : [];
         if (activeRef.current && currentScopeRef.current === uploadScope) onChange([...existing, ...uploaded]);
       } else {
-        const uploaded = await uploadMediaFile(files[0]);
+        const uploaded = await uploadMediaFile(files[0], { purpose: uploadPurpose });
         if (activeRef.current && currentScopeRef.current === uploadScope) onChange(uploaded);
       }
     } catch (uploadError) {
@@ -216,7 +218,7 @@ export default function ImageUpload({
       )}
 
       <div className="mt-2 flex items-center gap-2">
-        <button
+        {allowUrl && <button
           type="button"
           onClick={() => {
             if (!uploadingRef.current) setShowUrl((s) => !s);
@@ -226,7 +228,7 @@ export default function ImageUpload({
         >
           <Link2 size={12} />
           {showUrl ? 'Hide URL input' : 'Or paste image URL'}
-        </button>
+        </button>}
         {previewImages.length > 0 && !multiple && (
           <button
             type="button"

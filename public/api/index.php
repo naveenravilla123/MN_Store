@@ -525,7 +525,12 @@ try {
 
         case 'media-upload':
             requireMethod('POST');
-            requireAdminAny(['categories', 'products', 'banners', 'promo-cards', 'videos', 'offers']);
+            $isStoreLogo = ($_GET['purpose'] ?? '') === 'store-logo';
+            if ($isStoreLogo) {
+                requireAdminAny(['settings']);
+            } else {
+                requireAdminAny(['categories', 'products', 'banners', 'promo-cards', 'videos', 'offers']);
+            }
             $upload = $_FILES['media'] ?? null;
             if (!is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
                 respond(422, ['error' => 'Select a valid image or video file and try again.']);
@@ -534,6 +539,9 @@ try {
                 respond(413, ['error' => 'Media files must be no larger than 4 MB.']);
             }
             $mime = (new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
+            if ($isStoreLogo && !in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'], true)) {
+                respond(422, ['error' => 'Upload the store logo as a JPEG, PNG, WebP, GIF, or AVIF image.']);
+            }
             $url = storeMediaFile($mime, file_get_contents($upload['tmp_name']));
             respond(201, ['url' => $url, 'mimeType' => $mime]);
 

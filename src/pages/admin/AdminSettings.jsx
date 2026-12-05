@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Save, CheckCircle2, Crown, Trash2, UserPlus } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
+import ImageUpload from '../../components/admin/ImageUpload';
 import Button from '../../components/common/Button';
 import {
   Field,
@@ -18,6 +19,7 @@ export default function AdminSettings() {
   const [saved, setSaved] = useState(false);
   const [newAdmin, setNewAdmin] = useState('');
   const [notice, setNotice] = useState('');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [removingAdmin, setRemovingAdmin] = useState('');
   const restoredDraftRef = useRef(false);
@@ -57,15 +59,18 @@ export default function AdminSettings() {
     }
   }, [editBase, form, settings]);
 
-  const set = (key) => (e) => {
-    const value = e.target.value;
+  const setField = (key, value) => {
     const next = { ...form, [key]: value };
     setForm(next);
+    setSaved(false);
     setAdminFormDirty(JSON.stringify(next) !== JSON.stringify(settings));
   };
 
+  const set = (key) => (e) => setField(key, e.target.value);
+
   const handleSave = async (e) => {
     e.preventDefault();
+    if (uploadingLogo || savingSettings) return;
     const changedFields = Object.keys(form).filter((key) => JSON.stringify(form[key]) !== JSON.stringify(editBase[key]));
     const conflicts = changedFields.filter((key) => JSON.stringify(settings[key]) !== JSON.stringify(editBase[key]));
     if (conflicts.length) {
@@ -135,7 +140,20 @@ export default function AdminSettings() {
         <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-primary">
           Store Settings
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <fieldset disabled={savingSettings} className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <ImageUpload
+              label="Store Logo"
+              value={form.logoUrl || ''}
+              onChange={(url) => setField('logoUrl', url)}
+              onUploadingChange={setUploadingLogo}
+              uploadPurpose="store-logo"
+              allowUrl={false}
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              Save Settings to apply the logo across the store. Remove the upload and save to restore the default logo.
+            </p>
+          </div>
           <Field label="Store Name">
             <input value={form.storeName} onChange={set('storeName')} className={inputCls} />
           </Field>
@@ -163,9 +181,9 @@ export default function AdminSettings() {
               />
             </Field>
           </div>
-        </div>
+        </fieldset>
         <div className="mt-5 flex items-center gap-3">
-          <Button type="submit" variant="primary" disabled={savingSettings}>
+          <Button type="submit" variant="primary" disabled={savingSettings || uploadingLogo}>
             <Save size={16} />
             {savingSettings ? 'Saving…' : 'Save Settings'}
           </Button>

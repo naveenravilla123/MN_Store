@@ -8,14 +8,13 @@ import useCart from '../../hooks/useCart';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAdmin } from '../../context/AdminContext';
 import { useAuth } from '../../context/AuthContext';
-import logo from '../../assets/mn-store-logo.svg';
+import StoreLogo from '../common/StoreLogo';
 
 export function Logo({ compact = false }) {
+  const { settings } = useAdmin();
   return (
-    <Link to="/" className="flex shrink-0 items-center" aria-label="MN Store - Home">
-      <img
-        src={logo}
-        alt="MN Store"
+    <Link to="/" className="flex shrink-0 items-center" aria-label={`${settings.storeName || 'MN Store'} - Home`}>
+      <StoreLogo
         className={compact ? 'h-9 w-auto max-w-[140px] object-contain sm:h-10' : 'h-10 w-auto max-w-[180px] object-contain sm:h-14 lg:h-16'}
       />
     </Link>

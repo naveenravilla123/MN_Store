@@ -10,7 +10,7 @@ const SUPPORTED_MEDIA_TYPES = new Set([
   'video/webm',
 ]);
 
-export async function uploadMediaFile(file) {
+export async function uploadMediaFile(file, { purpose } = {}) {
   if (!file) throw new Error('Choose a media file first.');
   if (file.size < 1 || file.size > MAX_MEDIA_BYTES) {
     throw new Error('Media files must be no larger than 4 MB.');
@@ -25,6 +25,7 @@ export async function uploadMediaFile(file) {
   try {
     const url = new URL(API_PATH, window.location.origin);
     url.searchParams.set('action', 'media-upload');
+    if (purpose) url.searchParams.set('purpose', purpose);
     response = await fetch(url, {
       method: 'POST',
       credentials: 'same-origin',

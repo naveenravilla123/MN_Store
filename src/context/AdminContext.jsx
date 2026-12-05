@@ -32,6 +32,7 @@ export const ALL_ADMIN_PERMISSIONS = ADMIN_PERMISSIONS.map((permission) => permi
 
 const defaultSettings = {
   storeName: 'MN Store',
+  logoUrl: '',
   email: '',
   phone: '',
   whatsapp: '',

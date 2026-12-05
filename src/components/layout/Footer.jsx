@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import { getPolicyPath, policyOptions } from '../../data/policies';
-import logo from '../../assets/mn-store-logo.svg';
+import StoreLogo from '../common/StoreLogo';
 
 const columns = [
   {
@@ -52,7 +52,7 @@ export default function Footer() {
         {/* Company */}
         <div>
           <Link to="/" className="inline-flex items-center">
-            <img src={logo} alt={settings.storeName} className="h-12 w-auto max-w-[210px] object-contain sm:h-16" />
+            <StoreLogo className="h-12 w-auto max-w-[210px] object-contain sm:h-16" />
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-slate-400">
             Shop fresh produce, pantry staples and household essentials at MN Store.

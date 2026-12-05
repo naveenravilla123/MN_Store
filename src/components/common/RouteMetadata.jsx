@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import defaultLogo from '../../assets/mn-store-logo.svg';
 import { useAdmin } from '../../context/AdminContext';
 import { categoryLabel, normalizeCategoryId } from '../../data/categories';
 
@@ -20,7 +21,17 @@ const clipDescription = (value) => String(value || DEFAULT_DESCRIPTION).replace(
 
 export default function RouteMetadata() {
   const { pathname, search } = useLocation();
-  const { storefrontProducts, categories, policies } = useAdmin();
+  const { storefrontProducts, categories, policies, settings } = useAdmin();
+
+  useEffect(() => {
+    let icon = document.head.querySelector('link[rel="icon"]');
+    if (!icon) {
+      icon = document.createElement('link');
+      icon.rel = 'icon';
+      document.head.appendChild(icon);
+    }
+    icon.href = settings.logoUrl || defaultLogo;
+  }, [settings.logoUrl]);
 
   useEffect(() => {
     const params = new URLSearchParams(search);
