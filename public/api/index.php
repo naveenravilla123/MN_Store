@@ -2571,6 +2571,7 @@ function createOrderIdempotently(PDO $pdo, array $input): array
             'items' => $normalizedItems,
             'total' => round($expectedTotalPaise / 100, 2),
             'payment' => 'cod',
+            'channel' => preg_match('~\bMNStoreApp/~', (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')) ? 'app' : 'website',
             'shippingAddress' => $shippingAddress,
             'sellerSnapshot' => sellerSnapshotFromSettings($data['settings'] ?? []),
             'date' => date('Y-m-d'),

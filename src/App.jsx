@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { AdminProvider } from './context/AdminContext';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { useAdmin } from './context/AdminContext';
 import Header from './components/layout/Header';
@@ -67,11 +67,12 @@ export default function App() {
 
 function ApplicationShell() {
   const { pathname } = useLocation();
+  const { sessionRestoring } = useAuth();
   const { storefrontReady, storefrontDataAvailable, storefrontError, settings } = useAdmin();
   const isAdminRoute = pathname.startsWith('/admin');
   const announcement = typeof settings.announcement === 'string' ? settings.announcement.trim() : '';
 
-  if (!isAdminRoute && !storefrontReady) {
+  if (!isAdminRoute && (!storefrontReady || sessionRestoring)) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <p role="status" className="rounded-lg bg-white p-6 text-sm text-slate-600 shadow-card">

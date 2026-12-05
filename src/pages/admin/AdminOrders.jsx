@@ -106,6 +106,7 @@ export default function AdminOrders() {
               <tr>
                 <th className={thCls}>Order ID</th>
                 <th className={thCls}>Customer</th>
+                <th className={thCls}>Source</th>
                 <th className={thCls}>Product Details</th>
                 <th className={thCls}>Total</th>
                 <th className={thCls}>Date</th>
@@ -122,6 +123,7 @@ export default function AdminOrders() {
                     <span className="block text-xs text-slate-400">{o.email || ''}</span>
                     <span className="block text-xs text-slate-400">{o.phone || ''}</span>
                   </td>
+                  <td className={tdCls}>{o.channel === 'app' ? 'App' : 'Website'}</td>
                   <td className={tdCls}>
                     <div className="space-y-1">
                       {(o.items || []).map((item, idx) => (

@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "MN Store",
+    "slug": "mn-store",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.mnstore.shopping",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#14392A"
+      }
+    },
+    "ios": { "bundleIdentifier": "com.mnstore.shopping" }
+  }
+}

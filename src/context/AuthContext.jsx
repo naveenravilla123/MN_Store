@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { isMobileApp } from '../config/mobileApp';
 import { GOOGLE_CLIENT_ID } from '../config/googleAuth';
 import { apiRequest } from '../utils/api';
 
@@ -57,7 +58,8 @@ const saveSessionUser = (user) => {
 };
 
 export function AuthProvider({ children }) {
-  const [googleClientId, setGoogleClientId] = useState(null);
+  const [googleClientId, setGoogleClientId] = useState(isMobileApp ? '' : null);
+  const [sessionRestoring, setSessionRestoring] = useState(isMobileApp);
   const [googleReady, setGoogleReady] = useState(false);
   const [googleLoadError, setGoogleLoadError] = useState('');
   const [user, setUser] = useState(() => {
@@ -65,6 +67,7 @@ export function AuthProvider({ children }) {
   });
 
   useEffect(() => {
+    if (isMobileApp) return;
     let active = true;
     apiRequest('customer-auth-config')
       .then(({ googleClientId }) => {
@@ -102,7 +105,7 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user && !isMobileApp) return;
     let active = true;
     apiRequest('customer-session')
       .then((result) => {
@@ -110,6 +113,9 @@ export function AuthProvider({ children }) {
       })
       .catch((error) => {
         if (active && [401, 403].includes(error.status)) setUser(null);
+      })
+      .finally(() => {
+        if (active) setSessionRestoring(false);
       });
     return () => {
       active = false;
@@ -139,6 +145,7 @@ export function AuthProvider({ children }) {
     return {
       user,
       isLoggedIn: !!user,
+      sessionRestoring,
       googleEnabled: Boolean(googleClientId),
       googleConfigPending: googleClientId === null,
       googleReady,
@@ -394,7 +401,7 @@ export function AuthProvider({ children }) {
         }
       },
     };
-  }, [user, googleClientId, googleReady, googleLoadError, refreshSession]);
+  }, [user, sessionRestoring, googleClientId, googleReady, googleLoadError, refreshSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

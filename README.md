@@ -25,3 +25,7 @@ For an already initialized store, use Admin → Products → Import CSV and sele
 Use **Pack Size** in Product attributes, such as `500 g`, `1 kg`, or `6 pieces`. Enter stock as the number of sellable packs, with each size as its own SKU. For loose produce use **Unbranded** or the grower's name in the brand field.
 
 Checkout uses cash on delivery. The included delivery rates are ₹40 below ₹499 and free from ₹499. The storefront and PHP order calculation both apply these defaults. Checkout accepts a six-digit PIN and asks the store to confirm delivery availability and timing after submission.
+
+## MN Store Android app
+
+The Expo app in [mobile/](mobile/README.md) opens the deployed customer storefront inside a native Android shell. It uses the same product catalog, customer accounts, COD checkout and order history as the website. Orders appear in the existing admin queue with an App or Website source label.
