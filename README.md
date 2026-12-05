@@ -1,1 +1,23 @@
-# MN_Store
+# MN Store
+
+MN Store is a supermarket storefront and management portal adapted from the Suvarna storefront. It includes grocery departments, pack sizes and product attributes, search, wishlist, cart, cash-on-delivery checkout, customer accounts and order tracking. Administrators can manage products, stock, categories, banners, promotional cards, offers, videos, customer accounts, orders, enquiries, store settings and policies.
+
+## Run locally
+
+Use Node.js 20 or newer. Run `npm ci` and `npm run dev` to preview the storefront. Accounts, admin changes, enquiries and checkout require the same-origin PHP/MySQL API. Build with `npm run build`.
+
+## Deploy to Hostinger or Apache
+
+1. Create a separate MySQL database and database user for MN Store. Enable PHP 8.2 or newer with PDO MySQL, mbstring and fileinfo.
+2. Run `npm ci` and `npm run build`. Copy the contents of `dist/`, including the hidden `.htaccess` files, to the MN Store domain's web root. The server must execute PHP and allow Apache rewrite rules. The upload directory must be writable by PHP.
+3. Copy `api/config.example.php` to `api/config.php` on the server. Fill in the database credentials, master admin email and a long random setup key. For password resets, set the HTTPS site URL and a working sender on the same domain. Keep the config out of Git and preserve it and the uploads directory on redeploys.
+4. Open `/admin/login?setup=1` on the deployed domain. Enter the configured admin email, setup key and a new password. Clear the key after setup, then sign in at `/admin/login` to initialize the shared store.
+5. In Admin → Settings, enter the store's contact information. Create the real catalogue in Admin → Products. The repository starts with a category structure and no products or customer records. Review the editable policies for your operations before opening the store.
+
+To enable Google sign-in, set `VITE_GOOGLE_CLIENT_ID` in the frontend build and the same client ID in the server's `google_client_id` setting. Register the deployed origin with Google before testing sign-in.
+
+## Catalogue and ordering
+
+Use **Pack Size** in Product attributes, such as `500 g`, `1 kg`, or `6 pieces`. Enter stock as the number of sellable packs, with each size as its own SKU. For loose produce use **Unbranded** or the grower's name in the brand field.
+
+Checkout uses cash on delivery. The included delivery rates are ₹40 below ₹499 and free from ₹499. The storefront and PHP order calculation both apply these defaults. Checkout accepts a six-digit PIN and asks the store to confirm delivery availability and timing after submission.

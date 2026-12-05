@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="58" viewBox="0 0 192 58">
+  <rect x="2" y="2" width="54" height="54" rx="14" fill="#24744d"/>
+  <path d="M13 27h32l-3 16H16l-3-16Zm8-1 8-10 8 10m-13 7v5m10-5v5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="61" y="7" width="128" height="44" rx="9" fill="#f5f8f2"/>
+  <text x="125" y="38" fill="#14392a" font-family="Arial,sans-serif" font-size="26" font-weight="bold" text-anchor="middle">MN Store</text>
+</svg>

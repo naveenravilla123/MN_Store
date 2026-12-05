@@ -1,0 +1,127 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-surface font-sans text-slate-800 antialiased;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.6s ease both;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slideIn 0.7s ease both;
+}
+
+@keyframes brandMarquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.brand-marquee-track {
+  animation: brandMarquee 48s linear infinite;
+}
+
+.brand-marquee:hover .brand-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-marquee-track {
+    animation: none;
+  }
+}
+
+@media (min-width: 768px) {
+  main.min-h-screen > div > .grid.gap-4.pt-3:not(.checkout-payment-layout) {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  main.min-h-screen > div > .grid.gap-4.pt-3:not(.checkout-payment-layout) > div:last-child,
+  .checkout-payment-price {
+    position: sticky;
+    top: 0.75rem;
+    height: fit-content;
+  }
+
+  .checkout-payment-layout.grid.gap-4.pt-3 {
+    grid-template-columns: 230px minmax(0, 1fr) 260px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .checkout-payment-layout.grid.gap-4.pt-3 {
+    grid-template-columns: 260px minmax(0, 1fr) 290px;
+  }
+}
+
+@media (max-width: 767px) {
+  main.min-h-screen > div > .grid.gap-4.pt-3:not(.checkout-payment-layout),
+  .checkout-payment-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main.min-h-screen > div > .grid.gap-4.pt-3 > section > div:nth-child(2) > div {
+    max-height: none;
+  }
+}
+
+.checkout-progress {
+  flex: 1 1 32rem;
+  min-width: 240px;
+}
+
+.checkout-progress > li:not(:last-child)::after {
+  position: absolute;
+  top: 12px;
+  right: calc(-50% + 16px);
+  left: calc(50% + 16px);
+  height: 1px;
+  background: #cbd5e1;
+  content: '';
+}
+
+.checkout-payment-layout > aside {
+  align-self: start;
+}
